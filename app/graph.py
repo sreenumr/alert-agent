@@ -1,0 +1,55 @@
+from typing import TypedDict,Annotated
+
+from langchain_core.messages import AnyMessage,HumanMessage,SystemMessage
+from langgraph.graph import END,START,StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode
+import re
+from llm import get_llm
+from tools import READ_ONLY_TOOLS
+
+SYSTEM_PROMPT = (
+    "You are an engineer. Use the read-only tools to investigate the alert."
+    "Then reply only with JSON : {\"action\"\"restart_service\",\"service\":\"<name>\",\"reason\":\"<why>\"}"
+)
+
+class AgentState(TypedDict,total=False):
+
+    run_id : str
+    alert : str
+    server : str
+    messages : Annotated[list[AnyMessage],add_messages]
+
+#Defining steps in our graph
+def build_graph():
+    tool_node = ToolNode(READ_ONLY_TOOLS)
+
+    def parse_alert(state:AgentState):
+        match = re.search(r"\b([A-Za-z]+\d+)\b", state["alert"])
+        server = match.group(1).upper() if match else "UNKNOWN"
+
+        return {
+            "server" : server,
+            "messages" : [SystemMessage(SYSTEM_PROMPT), HumanMessage(f"Alert:{state['alert']} (server : {server})")]
+        }
+
+    def investigate(state:AgentState):
+        llm = get_llm(state["server"]).bind_tools(READ_ONLY_TOOLS)
+        response = llm.invoke(state["messages"])
+        return {"messages" : [response]}
+
+    def after_investigate(state:AgentState):
+        return "tools" if state["messages"][-1].tool_calls else END
+
+    #Building the graph and flow
+    builder = StateGraph(AgentState)
+    builder.add_node("parse_alert",parse_alert)
+    builder.add_node("investigate",investigate)
+    builder.add_node("tools",tool_node)
+
+    builder.add_edge(START,"parse_alert")
+    builder.add_edge("parse_alert","investigate")
+    builder.add_conditional_edges("investigate",after_investigate,["tools",END])
+    builder.add_edge("tools","investigate")
+
+    return builder.compile()
