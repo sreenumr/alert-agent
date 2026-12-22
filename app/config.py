@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE,extra="ignore")
 
     llm_provider:str = "mock"
-    ollama_model: str = "<your-model>"
-    ollama_base_url: str = "<your-url>"
+    ollama_model: str = "qwen2.5:7b"
+    ollama_base_url: str = "http://localhost:11434"
 
 
     data_dir : str ="./data"
