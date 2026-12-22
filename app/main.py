@@ -1,33 +1,49 @@
 import uuid,uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel,Field
+import os,sqlite3
+from typing import Optional
+from config import settings
 
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langchain_core.messages import ToolMessage
-from app.graph import build_graph
+from graph import build_graph
 
 
 class Alert(BaseModel):
     alert:str = Field(min_length=1, examples=["CPU usage high on server s1"])
     server:str | None = Field(default=None, examples = ["SERVER1"])
 
+data_dir = None or settings.data_dir
+os.makedirs(data_dir, exist_ok=True)
+
+connection = sqlite3.connect(os.path.join(data_dir,"checkpoints.db"),check_same_thread=False)
+checkpointer = SqliteSaver(connection)
+graph = build_graph(checkpointer)
+
 app = FastAPI()
-graph = build_graph()
+
+def config_for(run_id:str) -> dict:
+    return {"configurable" : {"thread_id" : run_id}}
+
+def summary(run_id:str) -> dict:
+    state = graph.get_state(config_for(run_id))
+    values = state.values
+    return {
+        "run_id" : run_id,
+        "status" : "awaiting approval" if state.next else values.get("status"),
+        "server" : values.get("server"),
+        "proposal" : values.get("proposal"),
+        "error" : values.get("error")
+    }
 
 @app.post("/alerts")
 def create_alert(body:Alert):
     run_id = str(uuid.uuid4())
 
     #Run the workflow
-    final_state = graph.invoke({"run_id" : run_id, "alert" : body.alert , "server" : body.server})
-    tool_results = {m.name : m.content for m in final_state["messages"] if isinstance(m,ToolMessage)}
-
-
-    return {
-        "run_id" : run_id,
-        "status" : "received",
-        "alert"  : body.alert,
-        "llm_response" : final_state["messages"][-1].content, # Final message from llm
-    }
+    graph.invoke({"run_id" : run_id, "alert" : body.alert , "server" : body.server},config_for(run_id))
+    return summary(run_id)
 
 @app.get("/health")
 def health():
