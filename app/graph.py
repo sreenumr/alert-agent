@@ -12,7 +12,7 @@ from pydantic import BaseModel, ValidationError
 
 import re
 from llm import get_llm
-from tools import READ_ONLY_TOOLS
+from tools import READ_ONLY_TOOLS,restart_service
 
 ALLOWED_ACTIONS = {
     "restart_service"
@@ -36,6 +36,7 @@ class AgentState(TypedDict,total=False):
     messages : Annotated[list[AnyMessage],add_messages]
     proposal :Optional[dict] 
     decision : Optional[dict] #Human decision
+    result : Optional[dict]
     status:str #State of graph run
     error : Optional[dict] #Why run failed
 
@@ -77,7 +78,17 @@ def build_graph(checkpointer = None):
 
     def human_approval(state:AgentState):
         decision = interrupt({"run_id":state["run_id"], "server": state["server"], "proposal" : state["proposal"]})
-        return {"decision" : decision, "status" : "decided"}
+        return {"decision" : decision}
+
+    def after_approval(state:AgentState):
+        return "execute" if state["decision"]["approved"] else "close"
+
+    def execute(state:AgentState):
+        result = restart_service(state["server"], state["proposal"]["service"])
+        return {"result":result, "status": "completed"}
+
+    def close(state:AgentState):
+        return {"status" : "rejected"}
 
     #Building the graph and flow
     builder = StateGraph(AgentState)
@@ -86,12 +97,16 @@ def build_graph(checkpointer = None):
     builder.add_node("tools",tool_node)
     builder.add_node("propose", propose)
     builder.add_node("human_approval", human_approval)
+    builder.add_node("execute",execute)
+    builder.add_node("close",close)
 
     builder.add_edge(START,"parse_alert")
     builder.add_edge("parse_alert","investigate")
     builder.add_conditional_edges("investigate",after_investigate,["tools","propose"])
     builder.add_edge("tools","investigate")
     builder.add_conditional_edges("propose",after_propose,["human_approval",END])
-    builder.add_edge("human_approval", END)
+    builder.add_conditional_edges("human_approval", after_approval, ["execute", "close"])    
+    builder.add_edge("execute",END)
+    builder.add_edge("close",END)
 
     return builder.compile(checkpointer=checkpointer)
