@@ -1,8 +1,8 @@
 .venv/
-.env
+**/.env
 data/
 tests/
 .git/
-__pycache__/
+**/__pycache__/
 .pytest_cache/
 *.db
