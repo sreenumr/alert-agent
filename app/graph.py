@@ -44,7 +44,7 @@ class AgentState(TypedDict,total=False):
     decision : Optional[dict] #Human decision
     result : Optional[dict]
     status:str #State of graph run
-    error : Optional[dict] #Why run failed
+    error : Optional[str] #Why run failed
 
 
 #Defining steps in our graph

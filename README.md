@@ -104,7 +104,7 @@ Example response:
   "proposal": {
     "action": "restart_service",
     "service": "docker",
-    "reason": "docker is using 30% CPU on SERVER1"
+    "reason": "docker is using 85% CPU on SERVER1"
   }
 }
 ```
