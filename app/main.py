@@ -80,5 +80,3 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         }
 
     return app
-if __name__ == "__main__":
-    uvicorn.run("main:app",factory=True,host="localhost",port=8000,reload=True)

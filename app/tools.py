@@ -10,7 +10,7 @@ _METRICS = {
 
 _PROCESSES = {
     "SERVER1": [
-        {"pid" : "2" , "name" : "docker" , "cpu_usage" : 30},
+        {"pid" : "2" , "name" : "docker" , "cpu_usage" : 85},
         {"pid" : "1" , "name" : "postgres", "cpu_usage" : 10 },
     ],
 }

@@ -20,8 +20,8 @@ ALLOWED_ACTIONS = {
 }
 
 SYSTEM_PROMPT = (
-    "You are an engineer. Use the read-only tools to investigate the alert."
-    "Then reply only with JSON : {\"action\"\"restart_service\",\"service\":\"<name>\",\"reason\":\"<why>\"}"
+    "You are an operations engineer. Use the read-only tools to investigate the alert. "
+    "Then reply only with JSON: {\"action\": \"restart_service\", \"service\": \"<name>\", \"reason\": \"<why>\"}"
 )
 
 class Proposal(BaseModel):

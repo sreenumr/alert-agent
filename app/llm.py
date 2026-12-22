@@ -47,5 +47,5 @@ def get_llm(server:str):
     if settings.llm_provider == "ollama":
         from langchain_ollama import ChatOllama
 
-        return ChatOllama(model="qwen2.5:7b",temperature=0)
+        return ChatOllama(model=settings.ollama_model, base_url=settings.ollama_base_url, temperature=0)
     return MockLLM(server=server)

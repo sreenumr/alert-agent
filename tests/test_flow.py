@@ -16,7 +16,7 @@ def test_alert_pauses_with_proposal(start_run):
     assert run["proposal"] == {
         "action": "restart_service",
         "service": "docker",
-        "reason": "docker is using 30% CPU on SERVER1",
+        "reason": "docker is using 85% CPU on SERVER1",
     }
 
 

@@ -10,7 +10,7 @@ POST /alerts
    ▼
 parse_alert ──▶ investigate ⇄ tools ──▶ propose ──▶ human_approval  ⏸ interrupt()
                 (get_metrics,                         run saved by the SQLite checkpointer
-                 list_top_processes)                          │
+                 list_top_procs)                              │
                                                               │  POST /runs/{run_id}/decision
                                                               ▼
                                          approved ──▶ execute (restart_service) ──▶ END
@@ -20,7 +20,7 @@ parse_alert ──▶ investigate ⇄ tools ──▶ propose ──▶ human_ap
 | Step | What happens |
 |---|---|
 | `parse_alert` | Takes the server from the `server` field, or finds it in the alert text (e.g. `SERVER1`) |
-| `investigate` / `tools` | The LLM calls `get_metrics` and `list_top_processes`. This loop continues until it stops asking for tools |
+| `investigate` / `tools` | The LLM calls `get_metrics` and `list_top_procs`. This loop continues until it stops asking for tools |
 | `propose` | The LLM's answer is parsed as JSON, validated with Pydantic and checked against an allowlist of actions. An invalid proposal ends the run as `failed` without asking anyone |
 | `human_approval` | `interrupt()` pauses the run. The checkpointer saves the state, so the paused run survives a restart |
 | `execute` / `close` | After the decision: approved calls `restart_service`; rejected closes the run |
@@ -38,7 +38,7 @@ parse_alert ──▶ investigate ⇄ tools ──▶ propose ──▶ human_ap
 ```
 app/
   config.py    Settings from environment variables or app/.env
-  tools.py     Mock tools: get_metrics, list_top_processes (read-only), restart_service
+  tools.py     Mock tools: get_metrics, list_top_procs (read-only), restart_service
   llm.py       Mock LLM and get_llm() to choose the model
   graph.py     LangGraph workflow
   audit.py     Audit table
