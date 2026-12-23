@@ -47,9 +47,22 @@ tests/         pytest tests
 run.py         Starts the server for local development
 ```
 
-## Run locally
+## Requirements
 
-Run all commands from the project root.
+- Python 3.10 or newer
+- Git
+- Docker (optional, only for running in a container)
+
+## Get the code
+
+```bash
+git clone https://github.com/sreenumr/alert-agent.git
+cd alert-agent
+```
+
+All the commands below are run from this `alert-agent` folder (the project root).
+
+## Run locally
 
 ```bash
 python -m venv .venv
